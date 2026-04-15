@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣鄉鎮攻略：景點成就版</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin: 0; font-family: "PingFang TC", sans-serif; display: flex; height: 100vh; }
+        #map { flex-grow: 1; }
+        #sidebar { width: 300px; background: #f8f9fa; border-left: 1px solid #ddd; display: flex; flex-direction: column; }
+        .p-3 { padding: 15px; }
+        .spot-list { overflow-y: auto; flex-grow: 1; }
+        .spot-item { 
+            background: white; margin-bottom: 10px; padding: 10px; 
+            border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            cursor: pointer; transition: 0.2s;
+        }
+        .spot-item:hover { background: #eef2f7; }
+        .spot-item.visited { border-left: 5px solid #2ecc71; background: #f0fff4; }
+        .tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; color: white; margin-right: 5px; }
+        .tag-food { background: #e67e22; }
+        .tag-view { background: #3498db; }
+        .stats-header { background: #2c3e50; color: white; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="sidebar">
+    <div class="stats-header p-3">
+        <h3>攻略進度</h3>
+        <div id="progressText">已解鎖: 0 鄉鎮</div>
+    </div>
+    <div class="p-3">
+        <strong>附近景點/美食</strong>
+        <p style="font-size: 0.8rem; color: #666;">點擊即可解鎖該行政區</p>
+    </div>
+    <div class="spot-list p-3" id="spotList">
+        </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // 1. 定義景點資料 (範例)
+    const spots = [
+        { id: 1, name: "竹北：新瓦屋客家文化保存區", district: "竹北市", type: "view", lat: 24.811, lng: 121.029 },
+        { id: 2, name: "竹北：十一街麵食館", district: "竹北市", type: "food", lat: 24.826, lng: 121.012 },
+        { id: 3, name: "新竹市：城隍廟口小吃", district: "新竹市", type: "food", lat: 24.802, lng: 120.965 },
+        { id: 4, name: "淡水：漁人碼頭看夕陽", district: "淡水區", type: "view", lat: 25.182, lng: 121.411 },
+        { id: 5, name: "礁溪：奕順軒奶凍捲", district: "礁溪鄉", type: "food", lat: 24.829, lng: 121.772 },
+        { id: 6, name: "恆春：南灣沙灘", district: "恆春鎮", type: "view", lat: 21.958, lng: 120.762 }
+    ];
+
+    const map = L.map('map').setView([24.2, 121], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    let visitedDistricts = new Set(JSON.parse(localStorage.getItem('visitedDistricts')) || []);
+
+    function updateUI() {
+        const listEl = document.getElementById('spotList');
+        listEl.innerHTML = '';
+        
+        spots.forEach(spot => {
+            const isVisited = visitedDistricts.has(spot.district);
+            const div = document.createElement('div');
+            div.className = `spot-item ${isVisited ? 'visited' : ''}`;
+            div.innerHTML = `
+                <span class="tag ${spot.type === 'food' ? 'tag-food' : 'tag-view'}">
+                    ${spot.type === 'food' ? '美食' : '景點'}
+                </span>
+                <strong>${spot.name}</strong><br>
+                <small>${spot.district}</small>
+            `;
+            div.onclick = () => toggleVisit(spot);
+            listEl.appendChild(div);
+        });
+
+        document.getElementById('progressText').innerText = `已解鎖: ${visitedDistricts.size} 鄉鎮`;
+        localStorage.setItem('visitedDistricts', JSON.stringify(Array.from(visitedDistricts)));
+    }
+
+    function toggleVisit(spot) {
+        if (visitedDistricts.has(spot.district)) {
+            if(confirm(`要取消「${spot.district}」的打卡嗎？`)) {
+                visitedDistricts.delete(spot.district);
+            }
+        } else {
+            visitedDistricts.add(spot.district);
+            // 地圖自動跳轉到該點
+            map.flyTo([spot.lat, spot.lng], 13);
+            L.marker([spot.lat, spot.lng]).addTo(map).bindPopup(spot.name).openPopup();
+        }
+        updateUI();
+    }
+
+    updateUI();
+</script>
+</body>
+</html>
